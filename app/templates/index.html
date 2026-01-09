@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tobacco Leaf Disease Detection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #28a745;
+            --secondary: #6c757d;
+            --success: #198754;
+            --info: #0dcaf0;
+            --warning: #ffc107;
+            --danger: #dc3545;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary) 0%, #20c997 100%);
+            border-radius: 20px 20px 0 0 !important;
+            padding: 25px;
+        }
+        
+        .upload-area {
+            border: 3px dashed var(--primary);
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(40, 167, 69, 0.05);
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .upload-area:hover {
+            background: rgba(40, 167, 69, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .upload-area.dragover {
+            background: rgba(40, 167, 69, 0.2);
+            border-color: var(--success);
+        }
+        
+        .disease-card {
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+        }
+        
+        .disease-card:hover {
+            transform: translateY(-3px);
+        }
+        
+        .bacterial { background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%); }
+        .fungal { background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%); }
+        .nutrient { background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%); }
+        .viral { background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); }
+        
+        .progress-bar {
+            transition: width 0.6s ease;
+        }
+        
+        .confidence-badge {
+            font-size: 0.8em;
+            padding: 3px 8px;
+            border-radius: 20px;
+        }
+        
+        .high-confidence { background: var(--success); color: white; }
+        .medium-confidence { background: var(--warning); color: black; }
+        .low-confidence { background: var(--danger); color: white; }
+        
+        .result-image {
+            border: 3px solid #dee2e6;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            max-height: 250px;
+            object-fit: contain;
+        }
+        
+        .result-image:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .prediction-card {
+            border-left: 5px solid var(--primary);
+        }
+        
+        #loadingSpinner {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="row">
+            <div class="col-lg-10 mx-auto">
+                <div class="card">
+                    <div class="card-header text-white">
+                        <h1 class="text-center mb-0">
+                            <i class="fas fa-leaf me-2"></i>
+                            Tobacco Leaf Disease Detection System
+                        </h1>
+                        <p class="text-center mb-0 mt-2 opacity-75">
+                            Upload tobacco leaf images to detect diseases with AI
+                        </p>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        <!-- Info Alert -->
+                        <div class="alert alert-info alert-dismissible fade show">
+                            <h5><i class="fas fa-info-circle me-2"></i>How to Use</h5>
+                            <ol class="mb-0">
+                                <li>Upload a clear image of a tobacco leaf</li>
+                                <li>Click "Detect Disease" to analyze</li>
+                                <li>View detailed results and recommendations</li>
+                                <li>For better accuracy, train the model with more images</li>
+                            </ol>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <!-- Left Column - Upload -->
+                            <div class="col-md-6">
+                                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                                    <i class="fas fa-cloud-upload-alt fa-4x text-primary mb-3"></i>
+                                    <h4 class="text-primary">Upload Tobacco Leaf Image</h4>
+                                    <p class="text-muted mb-3">
+                                        Click here or drag and drop your image<br>
+                                        Supported formats: JPG, PNG, BMP, GIF
+                                    </p>
+                                    <input type="file" id="fileInput" class="form-control" accept="image/*" style="display: none;">
+                                    <div class="mt-3">
+                                        <small class="text-muted">Max file size: 16MB</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-3 text-center">
+                                    <button class="btn btn-primary btn-lg w-100 py-3" onclick="predictDisease()" id="predictBtn">
+                                        <i class="fas fa-search me-2"></i> Detect Disease
+                                    </button>
+                                    
+                                    <div class="mt-3" id="loadingSpinner">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                        <p class="mt-2 text-muted">Analyzing image... Please wait</p>
+                                    </div>
+                                </div>
+                                
+                                <!-- Training Section -->
+                                <div class="mt-4">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0"><i class="fas fa-robot me-2"></i>Model Training</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="small text-muted">
+                                                For better accuracy, train the model with more images.
+                                                Place images in the respective folders in <code>data/raw/</code>
+                                            </p>
+                                            <button class="btn btn-outline-success w-100" onclick="trainModel()">
+                                                <i class="fas fa-cogs me-2"></i> Train Model
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Right Column - Results -->
+                            <div class="col-md-6">
+                                <div id="resultSection" style="display: none;">
+                                    <h4 class="mb-3 text-center">
+                                        <i class="fas fa-chart-line me-2"></i>Detection Results
+                                    </h4>
+                                    
+                                    <!-- Image Preview -->
+                                    <div class="text-center mb-4">
+                                        <img id="resultImage" src="" class="result-image img-fluid">
+                                    </div>
+                                    
+                                    <!-- Prediction Result -->
+                                    <div class="card prediction-card mb-4">
+                                        <div class="card-body">
+                                            <h5 class="card-title" id="predictionText"></h5>
+                                            <p class="card-text" id="confidenceText"></p>
+                                            <small class="text-muted" id="methodText"></small>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Detailed Probabilities -->
+                                    <h6 class="mb-3">
+                                        <i class="fas fa-chart-bar me-2"></i>Detailed Probabilities
+                                    </h6>
+                                    <div id="probabilityBars" class="mb-4"></div>
+                                    
+                                    <!-- Disease Information -->
+                                    <h6 class="mb-3">
+                                        <i class="fas fa-info-circle me-2"></i>Disease Information
+                                    </h6>
+                                    <div id="diseaseInfo" class="mb-3"></div>
+                                    
+                                    <!-- Recommendations -->
+                                    <div class="alert alert-success">
+                                        <h6><i class="fas fa-lightbulb me-2"></i>Recommendations</h6>
+                                        <p id="recommendations" class="mb-0">
+                                            Based on the prediction, specific recommendations will appear here.
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <!-- Placeholder -->
+                                <div id="placeholderSection" class="text-center p-5">
+                                    <i class="fas fa-leaf fa-5x text-muted mb-4"></i>
+                                    <h4 class="text-muted">No Image Uploaded</h4>
+                                    <p class="text-muted">
+                                        Upload a tobacco leaf image to see disease prediction results
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Disease Cards -->
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <h4 class="text-center mb-4">
+                                    <i class="fas fa-disease me-2"></i>Disease Categories
+                                </h4>
+                                <div class="row">
+                                    <div class="col-md-3 mb-3">
+                                        <div class="disease-card bacterial">
+                                            <h6 class="text-danger">
+                                                <i class="fas fa-bacteria me-2"></i>Bacterial
+                                            </h6>
+                                            <small class="text-muted">
+                                                Caused by bacterial pathogens like Pseudomonas
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <div class="disease-card fungal">
+                                            <h6 class="text-warning">
+                                                <i class="fas fa-fungus me-2"></i>Fungal
+                                            </h6>
+                                            <small class="text-muted">
+                                                Caused by fungi like Powdery Mildew
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <div class="disease-card nutrient">
+                                            <h6 class="text-info">
+                                                <i class="fas fa-seedling me-2"></i>Nutrient
+                                            </h6>
+                                            <small class="text-muted">
+                                                Due to nutrient deficiencies
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <div class="disease-card viral">
+                                            <h6 class="text-success">
+                                                <i class="fas fa-virus me-2"></i>Viral
+                                            </h6>
+                                            <small class="text-muted">
+                                                Caused by viruses like TMV
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer text-center text-muted">
+                        <small>
+                            <i class="fas fa-code me-1"></i>
+                            Tobacco Leaf Disease Detection System v1.0 |
+                            <i class="fas fa-heart text-danger ms-2 me-1"></i>
+                            For Agricultural Research
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // DOM Elements
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const resultSection = document.getElementById('resultSection');
+        const placeholderSection = document.getElementById('placeholderSection');
+        const resultImage = document.getElementById('resultImage');
+        const predictionText = document.getElementById('predictionText');
+        const confidenceText = document.getElementById('confidenceText');
+        const methodText = document.getElementById('methodText');
+        const probabilityBars = document.getElementById('probabilityBars');
+        const diseaseInfo = document.getElementById('diseaseInfo');
+        const recommendations = document.getElementById('recommendations');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const predictBtn = document.getElementById('predictBtn');
+        
+        // Disease information
+        const diseaseInfoMap = {
+            'bacterial_disease': {
+                description: 'Bacterial diseases are caused by bacterial pathogens. Common symptoms include water-soaked lesions, leaf spots, and wilting.',
+                treatment: 'Use copper-based bactericides, practice crop rotation, and remove infected plants.'
+            },
+            'fungal_disease': {
+                description: 'Fungal diseases are caused by various fungi. Symptoms include powdery mildew, leaf spots, and blights.',
+                treatment: 'Apply fungicides, improve air circulation, and avoid overhead watering.'
+            },
+            'nutrient_disorders': {
+                description: 'Nutrient disorders occur due to deficiencies or excess of nutrients. Symptoms include chlorosis, necrosis, and stunted growth.',
+                treatment: 'Soil testing, balanced fertilization, and foliar sprays of deficient nutrients.'
+            },
+            'viral_diseases': {
+                description: 'Viral diseases are caused by plant viruses. Symptoms include mosaic patterns, leaf curling, and stunting.',
+                treatment: 'Remove infected plants, control insect vectors, and use virus-free planting material.'
+            }
+        };
+        
+        // Drag and drop functionality
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.add('dragover');
+            }, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.remove('dragover');
+            }, false);
+        });
+        
+        uploadArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        }
+        
+        // File input change handler
+        fileInput.addEventListener('change', handleFileSelect);
+        
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            
+            if (file) {
+                // Validate file size
+                if (file.size > 16 * 1024 * 1024) {
+                    alert('File size exceeds 16MB limit. Please choose a smaller file.');
+                    return;
+                }
+                
+                // Preview image
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    resultImage.src = e.target.result;
+                    
+                    // Show result section, hide placeholder
+                    resultSection.style.display = 'block';
+                    placeholderSection.style.display = 'none';
+                    
+                    // Reset previous results
+                    predictionText.innerHTML = '<i class="fas fa-sync fa-spin me-2"></i>Ready for analysis';
+                    confidenceText.innerHTML = '';
+                    methodText.innerHTML = '';
+                    probabilityBars.innerHTML = '';
+                    diseaseInfo.innerHTML = '';
+                    recommendations.innerHTML = 'Upload an image and click "Detect Disease" to see recommendations.';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        // Predict disease function
+        function predictDisease() {
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Please select an image first!');
+                return;
+            }
+            
+            // Show loading, disable button
+            loadingSpinner.style.display = 'block';
+            predictBtn.disabled = true;
+            predictBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Hide loading, enable button
+                loadingSpinner.style.display = 'none';
+                predictBtn.disabled = false;
+                predictBtn.innerHTML = '<i class="fas fa-search me-2"></i> Detect Disease';
+                
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    showError(data.error);
+                }
+            })
+            .catch(error => {
+                // Hide loading, enable button
+                loadingSpinner.style.display = 'none';
+                predictBtn.disabled = false;
+                predictBtn.innerHTML = '<i class="fas fa-search me-2"></i> Detect Disease';
+                
+                showError('Network error: ' + error);
+            });
+        }
+        
+        // Display results
+        function displayResults(data) {
+            // Update image if URL is provided
+            if (data.image_url) {
+                resultImage.src = data.image_url;
+            }
+            
+            // Set prediction result with appropriate color
+            let alertClass = 'text-success';
+            let confidenceClass = 'high-confidence';
+            
+            if (data.confidence < 60) {
+                alertClass = 'text-danger';
+                confidenceClass = 'low-confidence';
+            } else if (data.confidence < 80) {
+                alertClass = 'text-warning';
+                confidenceClass = 'medium-confidence';
+            }
+            
+            // Format disease name for display
+            const diseaseName = data.prediction.replace('_', ' ').toUpperCase();
+            
+            predictionText.innerHTML = `
+                <span class="${alertClass}">
+                    <i class="fas fa-diagnoses me-2"></i>
+                    ${diseaseName}
+                </span>
+            `;
+            
+            confidenceText.innerHTML = `
+                Confidence: 
+                <span class="badge ${confidenceClass} ms-2">
+                    ${data.confidence}%
+                </span>
+            `;
+            
+            methodText.innerHTML = `
+                <i class="fas fa-cogs me-1"></i>
+                Method: ${data.method || 'trained_model'}
+            `;
+            
+            // Create probability bars
+            let barsHtml = '';
+            if (data.all_predictions) {
+                for (const [disease, prob] of Object.entries(data.all_predictions)) {
+                    const width = Math.min(prob, 100);
+                    let barColor = 'bg-primary';
+                    
+                    if (disease === data.prediction) {
+                        barColor = 'bg-success';
+                    }
+                    
+                    const displayName = disease.replace('_', ' ').toUpperCase();
+                    
+                    barsHtml += `
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <small class="fw-bold">${displayName}</small>
+                                <small class="text-muted">${prob.toFixed(1)}%</small>
+                            </div>
+                            <div class="progress" style="height: 12px;">
+                                <div class="progress-bar ${barColor} progress-bar-striped progress-bar-animated" 
+                                     role="progressbar" style="width: ${width}%"
+                                     aria-valuenow="${width}" aria-valuemin="0" aria-valuemax="100">
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            
+            probabilityBars.innerHTML = barsHtml;
+            
+            // Display disease information
+            if (diseaseInfoMap[data.prediction]) {
+                const info = diseaseInfoMap[data.prediction];
+                diseaseInfo.innerHTML = `
+                    <div class="alert alert-light">
+                        <h6><i class="fas fa-info-circle me-2"></i>About ${data.prediction.replace('_', ' ')}</h6>
+                        <p class="mb-2">${info.description}</p>
+                        <h6 class="mt-3"><i class="fas fa-prescription-bottle me-2"></i>Treatment</h6>
+                        <p class="mb-0">${info.treatment}</p>
+                    </div>
+                `;
+                
+                recommendations.innerHTML = `
+                    <strong>Immediate Actions:</strong><br>
+                    1. Isolate affected plants to prevent spread<br>
+                    2. ${info.treatment}<br>
+                    3. Monitor closely for 1-2 weeks<br>
+                    4. Consider professional consultation if condition worsens
+                `;
+            }
+        }
+        
+        // Show error
+        function showError(message) {
+            predictionText.innerHTML = `
+                <span class="text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Error
+                </span>
+            `;
+            
+            confidenceText.innerHTML = '';
+            methodText.innerHTML = '';
+            
+            probabilityBars.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    ${message}
+                </div>
+            `;
+            
+            diseaseInfo.innerHTML = '';
+            recommendations.innerHTML = 'Please try again with a different image.';
+        }
+        
+        // Train model function
+        function trainModel() {
+            if (confirm('This will start training the model in the background. It may take several minutes. Continue?')) {
+                fetch('/train_model', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    alert('Error: ' + error);
+                });
+            }
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Tobacco Leaf Disease Detection System loaded');
+        });
+    </script>
+</body>
+</html>

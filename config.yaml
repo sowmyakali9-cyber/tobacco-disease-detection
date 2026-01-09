@@ -1,0 +1,26 @@
+# Model Configuration
+model_name: 'efficientnet_b0'
+image_size: [224, 224]
+batch_size: 16  # Reduced for smaller dataset
+epochs: 30  # Reduced epochs
+learning_rate: 0.001
+num_classes: 4
+
+# Data Configuration
+data_path: './data/raw'
+classes:
+  0: 'bacterial_disease'
+  1: 'fungal_disease'
+  2: 'nutrient_disorders'
+  3: 'viral_diseases'
+
+# Training Configuration
+use_augmentation: True
+validation_split: 0.2
+test_split: 0.1
+early_stopping_patience: 5
+
+# Paths
+model_save_path: './models/saved_models/'
+checkpoint_path: './models/model_checkpoints/'
+processed_data_path: './data/processed/'

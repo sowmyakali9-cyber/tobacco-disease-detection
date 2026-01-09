@@ -1,0 +1,86 @@
+body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.card {
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.card-header {
+    border-radius: 20px 20px 0 0 !important;
+    padding: 20px;
+}
+
+.upload-area {
+    background-color: #f8f9fa;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.upload-area:hover {
+    background-color: #e9ecef;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+#resultImage {
+    border: 3px solid #dee2e6;
+    transition: all 0.3s ease;
+}
+
+#resultImage:hover {
+    transform: scale(1.02);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.progress-bar {
+    transition: width 0.6s ease;
+}
+
+.alert {
+    border-radius: 10px;
+    border: none;
+}
+
+/* Disease type colors */
+.bacterial { color: #dc3545; }
+.fungal { color: #ffc107; }
+.nutrient { color: #17a2b8; }
+.viral { color: #28a745; }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .container {
+        margin-top: 20px !important;
+    }
+    
+    .upload-area {
+        min-height: 250px;
+    }
+    
+    .card-body {
+        padding: 15px;
+    }
+}
+
+/* Animation for upload area */
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.upload-area.drag-over {
+    animation: pulse 1s infinite;
+    border-color: #667eea !important;
+    background-color: rgba(102, 126, 234, 0.1);
+}

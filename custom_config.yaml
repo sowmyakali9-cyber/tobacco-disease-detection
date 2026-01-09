@@ -1,0 +1,29 @@
+# Model Configuration
+model_name: 'simple_cnn'  # Changed to simple model for better accuracy with small dataset
+image_size: [128, 128]    # Reduced size for faster training
+batch_size: 8             # Smaller batch size for small dataset
+epochs: 50                # More epochs for better convergence
+learning_rate: 0.0005     # Lower learning rate for stability
+num_classes: 4
+
+# Data Configuration
+data_path: './data/raw'
+classes:
+  0: 'bacterial_disease'
+  1: 'fungal_disease'
+  2: 'nutrient_disorders'
+  3: 'viral_diseases'
+
+# Training Configuration
+use_augmentation: True
+validation_split: 0.2
+test_split: 0.1
+early_stopping_patience: 10
+
+# Augmentation Configuration
+augmentation_factor: 3    # Increased for small dataset
+
+# Paths
+model_save_path: './models/saved_models/'
+checkpoint_path: './models/model_checkpoints/'
+processed_data_path: './data/processed/'
